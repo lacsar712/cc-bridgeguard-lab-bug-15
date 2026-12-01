@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from auth import current_user, require_roles
 from db import audit, connect, row_to_dict, rows_to_list, record_change
-from policies import count_official_mints, require_attestation_sealed
+from policies import count_official_mints, guard_write_path, require_attestation_sealed
 
 router = APIRouter(prefix="/api/xchain/mint-vouchers", tags=["mint-vouchers"])
 
@@ -54,6 +54,8 @@ def mint_official(body: MintBody, user=Depends(require_roles("operator", "admin"
         intent = conn.execute("SELECT * FROM lock_intents WHERE id=?", (body.intent_id,)).fetchone()
         if not intent or intent["status"] not in ("locked", "minting"):
             raise HTTPException(409, "锁定意图状态不允许铸造")
+        # 写闸互斥：非正式占持有者整笔拒写，禁双成旁路
+        guard_write_path(conn, f"intent:{body.intent_id}", user["username"])
         cur = conn.execute(
             "INSERT INTO mint_vouchers(voucher_code,intent_id,attestation_id,voucher_kind,status,dst_chain_id,"
             "minted_amount,minted_at,minted_by,note) VALUES(?,?,?,?,?,?,?,?,?,?)",

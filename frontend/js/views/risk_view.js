@@ -1,7 +1,7 @@
 const BGRiskView = {
   props: ["refreshKey"],
   data() {
-    return { summary: null, rows: [], error: '', note: '', filter: '' };
+    return { rows: [], error: '', filter: '' };
   },
   computed: {
     filtered() {
@@ -17,10 +17,10 @@ const BGRiskView = {
         <p class="hint">跨链桥铸赎守卫 · 风险旗标视图</p>
         <input class="filter" v-model="filter" placeholder="筛选关键字…" />
       </header>
-      
+
       <details class="help-block">
         <summary>守卫台说明 · 风险旗标</summary>
-        <p>本页用于观测跨链铸赎守卫台中的风险旗标数据。正式铸造凭证须先封存见证；赎回册回写须已开挑战期锁；原链释放在挑战满期且赎回册入账后方可执行。</p>
+        <p>高风险意图在此升旗跟踪；写闸争用被拒的账实漂移由总览口径灯如实呈报，不在此粉饰。</p>
         <p>影子草案路径仅供题面 H3 切口预留，不计入正式账口径。</p>
         <ul>
           <li>域：其它垂类行业 / web3 跨链桥资产铸赎</li>
@@ -29,29 +29,32 @@ const BGRiskView = {
         </ul>
       </details>
       <p v-if="error" class="err">{{ error }}</p>
-      
-        <table class="data-table" v-if="filtered.length">
-          <thead><tr><th>ID</th><th>详情</th><th>状态</th></tr></thead>
-          <tbody>
-            <tr v-for="r in filtered" :key="r.id">
-              <td>{{ r.id }}</td>
-              <td class="mono">{{ JSON.stringify(r).slice(0,120) }}…</td>
-              <td>{{ r.status || r.voucher_kind || '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p v-else class="hint">暂无记录</p>
+
+      <table class="data-table" v-if="filtered.length">
+        <thead><tr><th>ID</th><th>旗标号</th><th>意图</th><th>级别</th><th>事由</th><th>状态</th><th>升旗时间</th></tr></thead>
+        <tbody>
+          <tr v-for="r in filtered" :key="r.id">
+            <td>{{ r.id }}</td>
+            <td class="mono">{{ r.flag_code }}</td>
+            <td>{{ r.intent_id ?? '—' }}</td>
+            <td><span class="badge">{{ r.level }}</span></td>
+            <td>{{ r.reason }}</td>
+            <td><span class="badge">{{ r.status }}</span></td>
+            <td class="mono">{{ r.created_at ? new Date(r.created_at * 1000).toLocaleString() : '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else class="hint">暂无记录</p>
     </section>
   `,
-      data() { return { rows: [], error: '', note: '' }; },
-      async mounted() { await this.reload(); },
-      watch: { refreshKey() { this.reload(); } },
-      methods: {
-        async reload() {
-          try {
-            this.rows = await BridgeAPI.list_risk();
-            this.error = '';
-          } catch (e) { this.error = e.message; }
-        },
-      },
+  async mounted() { await this.reload(); },
+  watch: { refreshKey() { this.reload(); } },
+  methods: {
+    async reload() {
+      try {
+        this.rows = await BridgeAPI.list_risk();
+        this.error = '';
+      } catch (e) { this.error = e.message; }
+    },
+  },
 };

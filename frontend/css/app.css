@@ -447,3 +447,6 @@ a { color: var(--teal); }
   }
   .main { padding: 1rem 1.05rem 2rem; }
 }
+.chip-ok { color: var(--ok); font-weight: 700; }
+.chip-bad { color: var(--bad); font-weight: 700; }
+.drift-list { color: var(--bad); font-size: 0.82rem; margin: 0.4rem 0 0; }

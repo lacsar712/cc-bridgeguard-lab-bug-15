@@ -72,7 +72,7 @@ def get_intent(intent_id: int, user=Depends(current_user)):
 @router.post("/{intent_id}/lock")
 def lock_on_origin(intent_id: int, user=Depends(require_roles("operator", "admin"))):
     with connect() as conn:
-        pass
+        guard_write_path(conn, f"intent:{intent_id}", user["username"])
         row = conn.execute("SELECT * FROM lock_intents WHERE id=?", (intent_id,)).fetchone()
         if not row:
             raise HTTPException(404, "意图不存在")

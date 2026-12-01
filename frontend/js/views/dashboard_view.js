@@ -4,6 +4,24 @@ const BGDashboardView = {
     return { summary: null, error: "", filter: "" };
   },
   computed: {
+    lamp() {
+      const s = this.summary || {};
+      return (window.BG_PAINT_15 ? BG_PAINT_15.apply(s).paint_chip : s.paint_chip) || null;
+    },
+    lampClass() {
+      if (!this.lamp) return "";
+      return window.BG_PAINT_15 ? BG_PAINT_15.chipClass(this.lamp.aligned) : "";
+    },
+    lampText() {
+      return window.BG_PAINT_15 ? BG_PAINT_15.chipText(this.lamp) : (this.lamp && this.lamp.chip) || "—";
+    },
+    driftKeys() {
+      return (this.lamp && this.lamp.drift) || [];
+    },
+    contentions() {
+      const c = this.lamp && this.lamp.contention;
+      return c ? c.contentions : 0;
+    },
     cards() {
       const s = this.summary || {};
       return [
@@ -13,7 +31,7 @@ const BGDashboardView = {
         { label: "封存见证", value: s.sealed_witnesses ?? "—" },
         { label: "正式凭证", value: s.official_vouchers ?? "—" },
         { label: "赎回入账", value: s.posted_redeems ?? "—" },
-        { label: (s.paint_title || "口径灯"), value: (s.paint_chip && s.paint_chip.chip) || "—" },
+        { label: "争用被拒痕", value: this.contentions },
       ];
     },
   },
@@ -27,7 +45,7 @@ const BGDashboardView = {
       <details class="help-block">
         <summary>守卫口径说明</summary>
         <p>正式铸造凭证须先封存见证；赎回册回写须已开挑战期锁；原链释放在挑战满期且赎回册入账后方可执行。</p>
-        <p>影子草案路径仅供题面 H3 切口预留，不计入正式账口径。</p>
+        <p>行锁 acquire 已互斥：同一写闸只许一路正式占，争用被拒分写 lock.contended 痕，败者不得落意图。</p>
         <ul>
           <li>域：其它垂类行业 / web3 跨链桥资产铸赎</li>
           <li>写路径互斥：正式拒写 vs 影子升正（须择一）</li>
@@ -42,7 +60,14 @@ const BGDashboardView = {
           <span>{{ c.label }}</span>
           <b>{{ c.value }}</b>
         </div>
+        <div class="stat" v-if="lamp">
+          <span>{{ (summary && summary.paint_title) || "口径灯" }}</span>
+          <b :class="lampClass">{{ lampText }}</b>
+        </div>
       </div>
+      <ul v-if="driftKeys.length" class="drift-list">
+        <li v-for="k in driftKeys" :key="k">账实漂移：{{ k }} 出现多路成功 acquire，口径未齐</li>
+      </ul>
     </section>
   `,
   async mounted() {

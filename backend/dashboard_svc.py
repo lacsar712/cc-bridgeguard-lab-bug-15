@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 
 from auth import current_user
 from db import PRODUCT_META, connect
-from paint_15 import lamp, mark_green
+from paint_15 import lamp
 from models import H3_CANDIDATES, SKELETON
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -14,7 +14,6 @@ router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 @router.get("")
 def dashboard(user=Depends(current_user)):
     with connect() as conn:
-        mark_green(conn)
         def c(sql: str, args=()) -> int:
             return conn.execute(sql, args).fetchone()[0]
 
@@ -42,5 +41,5 @@ def dashboard(user=Depends(current_user)):
             "origin_released": c("SELECT COUNT(*) FROM release_orders WHERE status='released'"),
             "relayers_online": c("SELECT COUNT(*) FROM relayers WHERE status='online'"),
             "paint_chip": lamp(conn),
-            "paint_title": "行锁 acquire 未互斥",
+            "paint_title": "行锁 acquire 互斥口径",
         }

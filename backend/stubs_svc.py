@@ -17,12 +17,14 @@ def list_stubs(user=Depends(current_user)):
             "title": "终局性预言机桥",
             "status": "not_implemented",
             "path": "/api/stubs/oracle_finality_bridge",
+            "write_gate_bypass": False,
         },
         {
             "key": "compliance_screen_bridge",
             "title": "合规筛查桥",
             "status": "not_implemented",
             "path": "/api/stubs/compliance_screen_bridge",
+            "write_gate_bypass": False,
         },
     ]
 
@@ -31,7 +33,10 @@ def list_stubs(user=Depends(current_user)):
 def oracle_finality_bridge(user=Depends(current_user)):
     return JSONResponse(
         status_code=501,
-        content={"detail": "oracle_finality_bridge 空桩未实现", "stub": "oracle_finality_bridge"},
+        content={
+            "detail": "oracle_finality_bridge 空桩未实现，不旁路写闸",
+            "stub": "oracle_finality_bridge",
+        },
     )
 
 
@@ -39,5 +44,8 @@ def oracle_finality_bridge(user=Depends(current_user)):
 def compliance_screen_bridge(user=Depends(current_user)):
     return JSONResponse(
         status_code=501,
-        content={"detail": "compliance_screen_bridge 空桩未实现", "stub": "compliance_screen_bridge"},
+        content={
+            "detail": "compliance_screen_bridge 空桩未实现，不旁路写闸",
+            "stub": "compliance_screen_bridge",
+        },
     )

@@ -40,6 +40,8 @@ dashboard: () => req('/api/dashboard'),
     list_reconcile: () => req('/api/xchain/reconcile/runs'),
     list_risk: () => req('/api/xchain/risk/flags'),
     list_locks: () => req('/api/locks'),
+    locks_active: () => req('/api/locks/active'),
     list_audit: () => req('/api/audit'),
+    list_contentions: () => req('/api/audit/contentions'),
   };
 })();

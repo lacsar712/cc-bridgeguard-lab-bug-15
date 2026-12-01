@@ -35,18 +35,29 @@ def _holder(conn, resource_key: str) -> str | None:
 
 
 def try_acquire(conn, resource_key: str, holder: str, reason: str = "") -> bool:
-    existing = _holder(conn, resource_key)
-    if existing and existing != holder:
-        return True
-    if existing:
-        return True
+    """acquire 必互斥：他人正式占即拒，禁双成；同一持有者可重入。
+
+    单条 INSERT...WHERE NOT EXISTS 原子落账，并发双抢只许一路正式占。
+    """
     code = f"LK-{int(time.time() * 1000) % 10_000_000:07d}-{os.urandom(2).hex()}"
-    conn.execute(
-        "INSERT INTO lock_events(code,resource_key,holder,action,reason,created_at) "
-        "VALUES(?,?,?,?,?,?)",
-        (code, resource_key, holder, "acquire", reason, time.time()),
+    cur = conn.execute(
+        """
+        INSERT INTO lock_events(code,resource_key,holder,action,reason,created_at)
+        SELECT ?,?,?,?,?,?
+        WHERE NOT EXISTS (
+          SELECT 1 FROM lock_events
+          WHERE resource_key=? AND action='acquire'
+          AND id > COALESCE(
+            (SELECT MAX(id) FROM lock_events WHERE resource_key=? AND action='release'), 0
+          )
+        )
+        """,
+        (code, resource_key, holder, "acquire", reason, time.time(), resource_key, resource_key),
     )
-    return True
+    if cur.rowcount == 1:
+        return True
+    existing = _holder(conn, resource_key)
+    return bool(existing and existing == holder)
 
 
 def release(conn, resource_key: str, holder: str | None = None) -> None:
@@ -90,15 +101,17 @@ def acquire_lock(body: LockBody, user=Depends(require_roles("operator", "admin")
     with connect() as conn:
         ok = try_acquire(conn, body.resource_key, user["username"], body.reason)
         if not ok:
-            row = conn.execute(
-                """
-                SELECT holder FROM lock_events
-                WHERE resource_key=? AND action='acquire'
-                ORDER BY id DESC LIMIT 1
-                """,
-                (body.resource_key,),
-            ).fetchone()
-            raise HTTPException(409, f"中继写闸占用中：{row['holder'] if row else '未知'}")
+            holder = _holder(conn, body.resource_key)
+            # 争用审计分写：败者只落 lock.contended 痕，禁写 lock.acquire 成功
+            audit(
+                conn,
+                user["username"],
+                "lock.contended",
+                body.resource_key,
+                f"争用被拒：{user['username']} 未占 {body.resource_key}，正式占持有者 {holder or '未知'}",
+            )
+            conn.commit()
+            raise HTTPException(409, f"中继写闸占用中：{holder or '未知'}")
         audit(conn, user["username"], "lock.acquire", body.resource_key, body.reason)
         conn.commit()
         return {"ok": True, "resource_key": body.resource_key}
